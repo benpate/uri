@@ -80,6 +80,18 @@ func TestIsPublicIP(t *testing.T) {
 	run("2001:db8::1", false)       // documentation
 	run("64:ff9b::8.8.8.8", false)  // NAT64 (could embed a private v4)
 	run("2002:c0a8:0101::1", false) // 6to4 embedding 192.168.1.1
+	run("100::1", false)            // discard-only
+	run("100:0:0:1::1", false)      // dummy prefix
+	run("5f00::1", false)           // segment routing
+	run("fec0::1", false)           // site-local
+	run("feff:ffff::1", false)      // the last site-local block
+
+	// --- deprecated IPv6 forms that embed an IPv4 address, whatever that address is ---
+	run("::127.0.0.1", false)        // IPv4-compatible
+	run("::10.0.0.1", false)         // IPv4-compatible
+	run("::8.8.8.8", false)          // IPv4-compatible
+	run("::ffff:0:127.0.0.1", false) // IPv4-translated
+	run("::ffff:0:8.8.8.8", false)   // IPv4-translated
 
 	// --- IPv4-mapped IPv6 must normalize and be classified by the embedded v4 ---
 	run("::ffff:127.0.0.1", false)
@@ -92,6 +104,26 @@ func TestIsPublicIP(t *testing.T) {
 func TestIsPublicIP_Nil(t *testing.T) {
 	require.False(t, IsPublicIP(nil))
 	require.True(t, NotPublicIP(nil))
+}
+
+// TestIsPublicIP_Malformed verifies that a net.IP whose length is not 4 or 16 bytes is never public
+func TestIsPublicIP_Malformed(t *testing.T) {
+
+	run := func(ip net.IP) {
+		require.False(t, IsPublicIP(ip), "ip=%v", []byte(ip))
+		require.True(t, NotPublicIP(ip), "ip=%v", []byte(ip))
+	}
+
+	run(net.IP{})
+	run(net.IP{10})
+	run(net.IP{127, 0, 0})
+	run(net.IP{8, 8, 8, 8, 8})
+	run(make(net.IP, 15))
+	run(make(net.IP, 17))
+
+	// Both well-formed lengths of one address are classified alike
+	require.True(t, IsPublicIP(net.IP{8, 8, 8, 8}))
+	require.True(t, IsPublicIP(net.IP{8, 8, 8, 8}.To16()))
 }
 
 // TestIsPublicIPAddress verifies that IsPublicIPAddress classifies IP strings, rejects unparseable

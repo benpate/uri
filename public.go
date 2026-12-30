@@ -2,8 +2,8 @@ package uri
 
 import "net"
 
-// blockedRanges holds the IANA special-use IP ranges that are not publicly routable
-// and that net.IP's own predicates do not already detect.
+// blockedRanges holds the special-use IP ranges that are not publicly routable and that
+// net.IP's own predicates do not already detect.
 var blockedRanges = mustParseCIDRs(
 	// ----- IPv4 -----
 	"0.0.0.0/8",       // "This network" (RFC 1122); only 0.0.0.0/32 is "unspecified"
@@ -17,20 +17,27 @@ var blockedRanges = mustParseCIDRs(
 	"240.0.0.0/4",     // Reserved / future use, incl. 255.255.255.255 broadcast (RFC 1112)
 
 	// ----- IPv6 -----
-	"64:ff9b::/96",   // NAT64 (RFC 6052) — can embed a private IPv4 address
-	"64:ff9b:1::/48", // NAT64 local-use (RFC 8215)
-	"100::/64",       // Discard-only (RFC 6666)
-	"2001::/23",      // IETF protocol assignments, incl. Teredo (RFC 2928)
-	"2001:db8::/32",  // Documentation (RFC 3849)
-	"2002::/16",      // 6to4 (RFC 3056) — can embed a private IPv4 address
-	"3fff::/20",      // Documentation (RFC 9637)
+	"::/96",           // IPv4-compatible, deprecated (RFC 4291) — can embed a private IPv4 address
+	"::ffff:0:0:0/96", // IPv4-translated, deprecated (RFC 2765) — can embed a private IPv4 address
+	"64:ff9b::/96",    // NAT64 (RFC 6052) — can embed a private IPv4 address
+	"64:ff9b:1::/48",  // NAT64 local-use (RFC 8215)
+	"100::/64",        // Discard-only (RFC 6666)
+	"100:0:0:1::/64",  // Dummy prefix (RFC 9780)
+	"2001::/23",       // IETF protocol assignments, incl. Teredo (RFC 2928)
+	"2001:db8::/32",   // Documentation (RFC 3849)
+	"2002::/16",       // 6to4 (RFC 3056) — can embed a private IPv4 address
+	"3fff::/20",       // Documentation (RFC 9637)
+	"5f00::/16",       // Segment routing identifiers (RFC 9602)
+	"fec0::/10",       // Site-local, deprecated (RFC 3879)
 )
 
 // IsPublicIP reports whether ip is a globally routable public address that is safe to
 // connect to, rejecting loopback, private, link-local, multicast, and special-use ranges.
 func IsPublicIP(ip net.IP) bool {
 
-	if ip == nil {
+	// RULE: Only 4 or 16 bytes make an address. Every check below answers FALSE for any other
+	// length, so a malformed value would otherwise pass them all and read as public.
+	if ip.To16() == nil {
 		return false
 	}
 
