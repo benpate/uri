@@ -20,6 +20,23 @@ func TestValidateHostname_TooLong(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestValidateHostname_LongestAllowed verifies that ValidateHostname accepts a domain of exactly
+// 253 characters and rejects one of 254
+func TestValidateHostname_LongestAllowed(t *testing.T) {
+
+	// Three labels of 63 characters, plus "." and ".com", leave 57 for the label between them
+	segment := strings.Repeat("a", 63)
+	prefix := segment + "." + segment + "." + segment + "."
+
+	longest := prefix + strings.Repeat("a", 57) + ".com"
+	require.Len(t, longest, 253)
+	require.NoError(t, ValidateHostname(longest))
+
+	tooLong := prefix + strings.Repeat("a", 58) + ".com"
+	require.Len(t, tooLong, 254)
+	require.Error(t, ValidateHostname(tooLong))
+}
+
 // TestValidateHostname_SegmentTooLong verifies that ValidateHostname rejects a label longer than 63 characters
 func TestValidateHostname_SegmentTooLong(t *testing.T) {
 

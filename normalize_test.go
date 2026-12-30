@@ -38,16 +38,25 @@ func TestNormalizeHost(t *testing.T) {
 	// No-scheme values with a path still resolve the host
 	do("localhost/path", "localhost")
 
+	// A value that begins with its path, query, or fragment names no host
+	do("/path", "")
+	do("?q=1", "")
+	do("#fragment", "")
+
 	// Userinfo is stripped, with or without a scheme
 	do("https://user@localhost", "localhost")
 	do("user:pass@localhost:8080", "localhost")
 	do("@sarah@sky.net", "sky.net")
+	do("@example.com", "example.com")
 
 	// IPv6 literals are returned unbracketed (and MAY contain colons)
 	do("https://[::1]:8080/x", "::1")
 	do("[::1]:8080", "::1")
 	do("::1", "::1")
 	do("[2001:db8::1]", "2001:db8::1")
+
+	// An unclosed bracket is not an IPv6 literal, so only the port is removed
+	do("[localhost:80", "[localhost")
 
 	// Trailing dots and empty input
 	do("internal.local.", "internal.local.")

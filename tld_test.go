@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -146,6 +148,34 @@ func TestRefreshTLDs_KeepsListOnConnectionFailure(t *testing.T) {
 	server.Close()
 
 	refreshTLDsFrom(serverURL)
+
+	require.True(t, IsValidTLD("com"))
+}
+
+// hungTransport is an http.RoundTripper for a server that accepts a request and never answers it
+type hungTransport struct{}
+
+// RoundTrip blocks until the request is canceled, which is what a client's timeout does
+func (hungTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	<-request.Context().Done()
+	return nil, request.Context().Err()
+}
+
+// TestRefreshTLDs_GivesUpOnHungServer verifies that a server that never answers is abandoned after
+// 30 seconds, which pass instantly on the synctest clock
+func TestRefreshTLDs_GivesUpOnHungServer(t *testing.T) {
+
+	restoreTLDs(t)
+
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = hungTransport{}
+
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		refreshTLDsFrom("https://example.com/tlds.txt")
+		require.Equal(t, 30*time.Second, time.Since(start))
+	})
 
 	require.True(t, IsValidTLD("com"))
 }

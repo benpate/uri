@@ -32,6 +32,7 @@ func TestAddressHost(t *testing.T) {
 	test("acct:bob@good.example", "good.example", "acct: URI")
 	test("bob@good.example:8080/path", "good.example", "address with port and path")
 	test("a@b@good.example", "good.example", "host follows the LAST @")
+	test("bob/@good.example", "good.example", "a slash before the @ is not a path")
 	test("@bob@", "", "handle with an empty host")
 
 	// No host
