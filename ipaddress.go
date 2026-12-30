@@ -20,7 +20,17 @@ func IsValidIP4Address(ip string) bool {
 	return net.ParseIP(ip) != nil && strings.Count(ip, ":") < 2
 }
 
+// NotValidIP4Address checks if the given string is NOT a valid IPv4 address.
+func NotValidIP4Address(ip string) bool {
+	return !IsValidIP4Address(ip)
+}
+
 // IsValidIP6Address checks if the given string is a valid IPv6 address.
 func IsValidIP6Address(ip string) bool {
 	return net.ParseIP(ip) != nil && strings.Count(ip, ":") >= 2
+}
+
+// NotValidIP6Address checks if the given string is NOT a valid IPv6 address.
+func NotValidIP6Address(ip string) bool {
+	return !IsValidIP6Address(ip)
 }

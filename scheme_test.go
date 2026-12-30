@@ -26,26 +26,35 @@ func TestScheme(t *testing.T) {
 	do("https://x/%zz", "")
 }
 
-// TestIsSchemeValid verifies that only the lowercase "http" and "https" schemes are valid
-func TestIsSchemeValid(t *testing.T) {
+// TestIsValidScheme verifies that only the lowercase "http" and "https" schemes are valid
+func TestIsValidScheme(t *testing.T) {
 
-	require.True(t, IsSchemeValid("http"))
-	require.True(t, IsSchemeValid("https"))
+	require.True(t, IsValidScheme("http"))
+	require.True(t, IsValidScheme("https"))
 
-	require.False(t, IsSchemeValid(""))
-	require.False(t, IsSchemeValid("ftp"))
-	require.False(t, IsSchemeValid("HTTP"))     // case sensitive
-	require.False(t, IsSchemeValid("https://")) // scheme does not include the suffix
+	require.False(t, IsValidScheme(""))
+	require.False(t, IsValidScheme("ftp"))
+	require.False(t, IsValidScheme("HTTP"))     // case sensitive
+	require.False(t, IsValidScheme("https://")) // scheme does not include the suffix
 }
 
-// TestNotSchemeValid verifies that NotSchemeValid is the inverse of IsSchemeValid
-func TestNotSchemeValid(t *testing.T) {
+// TestNotValidScheme verifies that NotValidScheme is the inverse of IsValidScheme
+func TestNotValidScheme(t *testing.T) {
 
-	require.False(t, NotSchemeValid("http"))
-	require.False(t, NotSchemeValid("https"))
+	require.False(t, NotValidScheme("http"))
+	require.False(t, NotValidScheme("https"))
 
-	require.True(t, NotSchemeValid(""))
-	require.True(t, NotSchemeValid("ftp"))
+	require.True(t, NotValidScheme(""))
+	require.True(t, NotValidScheme("ftp"))
+}
+
+// TestSchemeValid_Deprecated verifies that the deprecated names answer exactly as their replacements do
+func TestSchemeValid_Deprecated(t *testing.T) {
+
+	for _, scheme := range []string{"http", "https", "", "ftp", "HTTP", "https://"} {
+		require.Equal(t, IsValidScheme(scheme), IsSchemeValid(scheme), "scheme=%q", scheme)
+		require.Equal(t, NotValidScheme(scheme), NotSchemeValid(scheme), "scheme=%q", scheme)
+	}
 }
 
 // TestGuessSchemeForHostname verifies that local hostnames get SchemeHTTP and all others get SchemeHTTPS

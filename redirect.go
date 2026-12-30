@@ -70,7 +70,7 @@ func parseSafeURL(target string) (*url.URL, bool) {
 
 	// An absolute URL is safe only with an http(s) scheme; the off-site host is allowed.
 	if parsed.Scheme != "" {
-		return parsed, IsSchemeValid(parsed.Scheme)
+		return parsed, IsValidScheme(parsed.Scheme)
 	}
 
 	// RULE: A schemeless value must be a true relative path. Two leading slashes in ANY

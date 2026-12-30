@@ -22,14 +22,28 @@ func Scheme(uri string) string {
 	return parsedURL.Scheme
 }
 
-// IsSchemeValid returns TRUE if the scheme is http or https
-func IsSchemeValid(scheme string) bool {
+// IsValidScheme returns TRUE if the scheme is http or https
+func IsValidScheme(scheme string) bool {
 	return (scheme == SchemeHTTP) || (scheme == SchemeHTTPS)
 }
 
+// NotValidScheme returns TRUE if the scheme is NOT http or https
+func NotValidScheme(scheme string) bool {
+	return !IsValidScheme(scheme)
+}
+
+// IsSchemeValid returns TRUE if the scheme is http or https
+//
+// Deprecated: Use IsValidScheme instead.
+func IsSchemeValid(scheme string) bool {
+	return IsValidScheme(scheme)
+}
+
 // NotSchemeValid returns TRUE if the scheme is NOT http or https
+//
+// Deprecated: Use NotValidScheme instead.
 func NotSchemeValid(scheme string) bool {
-	return !IsSchemeValid(scheme)
+	return NotValidScheme(scheme)
 }
 
 // GuessSchemeForHostname returns SchemeHTTP for a host on the local network, and

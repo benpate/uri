@@ -32,6 +32,9 @@ var seeds = []string{
 	"100.64.0.1",
 	"2001:db8::1",
 	"8.8.8.8",
+	"::127.0.0.1",
+	"::ffff:0:127.0.0.1",
+	"fec0::1",
 	"https://example.com",
 	"ftp://example.com",
 	"EXAMPLE.COM:80",
@@ -66,6 +69,11 @@ func FuzzSSRFSafety(f *testing.F) {
 				"IP %q: IsLocalHostname must be the exact opposite of IsPublicIP", host)
 		}
 
+		// A loopback host is always local, whatever shape it arrives in.
+		if IsLoopback(input) {
+			require.True(t, IsLocalHostname(input), "IsLoopback accepted %q, which IsLocalHostname rejects", input)
+		}
+
 		// IsPublicIPAddress is just IsPublicIP composed with parsing, so the two
 		// must agree for every string.
 		require.Equal(t, IsPublicIPAddress(host), IsPublicIP(net.ParseIP(host)),
@@ -83,9 +91,11 @@ func FuzzPredicatePairsDisagree(f *testing.F) {
 
 		require.NotEqual(t, IsValidHostname(input), NotValidHostname(input), "hostname pair: %q", input)
 		require.NotEqual(t, IsValidIPAddress(input), NotValidIPAddress(input), "ip pair: %q", input)
+		require.NotEqual(t, IsValidIP4Address(input), NotValidIP4Address(input), "ip4 pair: %q", input)
+		require.NotEqual(t, IsValidIP6Address(input), NotValidIP6Address(input), "ip6 pair: %q", input)
 		require.NotEqual(t, IsValidTLD(input), NotValidTLD(input), "tld pair: %q", input)
 		require.NotEqual(t, IsValidURL(input), NotValidURL(input), "url pair: %q", input)
-		require.NotEqual(t, IsSchemeValid(input), NotSchemeValid(input), "scheme pair: %q", input)
+		require.NotEqual(t, IsValidScheme(input), NotValidScheme(input), "scheme pair: %q", input)
 		require.NotEqual(t, IsLoopback(input), NotLoopback(input), "loopback pair: %q", input)
 		require.NotEqual(t, IsSafeRedirectURL(input), NotSafeRedirectURL(input), "redirect pair: %q", input)
 		require.NotEqual(t, IsValidRedirectURL(input), NotValidRedirectURL(input), "valid-redirect pair: %q", input)
@@ -132,9 +142,9 @@ func FuzzSchemeProtocolConsistency(f *testing.F) {
 		require.NotEqual(t, ProtocolSuffix, protocol,
 			"Protocol must not return a bare %q for %q", ProtocolSuffix, input)
 
-		// IsSchemeValid only accepts the two known schemes, and validity implies
+		// IsValidScheme only accepts the two known schemes, and validity implies
 		// the scheme is exactly one of them.
-		if IsSchemeValid(scheme) {
+		if IsValidScheme(scheme) {
 			require.True(t, scheme == SchemeHTTP || scheme == SchemeHTTPS,
 				"valid scheme %q must be http or https", scheme)
 		}
@@ -193,7 +203,7 @@ func FuzzSafeURLMatchesRedirectGuard(f *testing.F) {
 	for _, seed := range []string{
 		"javascript:alert(1)", "data:text/html,<script>", "//evil.com/x", "//",
 		"/path", "?q=1", "#frag", "mailto:a@b.c", "\tjavascript:alert(1)",
-		"https://x.com/a'b", "/\\evil.com", "%6aavascript:alert(1)",
+		"https://x.com/a'b", "https://x.com/?a\"b", "https:x\"y", "https://x\"y.com/", "/\\evil.com", "%6aavascript:alert(1)",
 		"\\\\evil.com/x", "\\/evil.com/x", "/\\/evil.com/x", "///evil.com/x", " //evil.com/x",
 	} {
 		f.Add(seed)
@@ -213,6 +223,10 @@ func FuzzSafeURLMatchesRedirectGuard(f *testing.F) {
 		if neutralized != "" {
 			require.True(t, safe, "SafeURL accepted %q -> %q, which IsSafeRedirectURL rejects", input, neutralized)
 		}
+
+		// ...nor one that could close an HTML attribute, and a second pass must change nothing
+		require.False(t, strings.ContainsAny(neutralized, "\"'<>` "), "SafeURL(%q) = %q breaks an attribute", input, neutralized)
+		require.Equal(t, neutralized, SafeURL(neutralized), "SafeURL is not stable for %q", input)
 
 		// ...and must only withhold an accepted value when that value is blank anyway
 		if safe && neutralized == "" {

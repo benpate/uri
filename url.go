@@ -42,7 +42,7 @@ func ParseURL(uri string) (*url.URL, error) {
 	}
 
 	// RULE: Require valid https or http protocol scheme
-	if NotSchemeValid(parsed.Scheme) {
+	if NotValidScheme(parsed.Scheme) {
 		return nil, derp.Validation("URL scheme must be http or https", redact.URL(parsed))
 	}
 

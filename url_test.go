@@ -141,7 +141,7 @@ func FuzzParseURL(f *testing.F) {
 	f.Fuzz(func(t *testing.T, input string) {
 		if parsed, err := ParseURL(input); err == nil {
 			require.NotNil(t, parsed)
-			require.True(t, IsSchemeValid(parsed.Scheme), "parsed scheme %q should be valid", parsed.Scheme)
+			require.True(t, IsValidScheme(parsed.Scheme), "parsed scheme %q should be valid", parsed.Scheme)
 		} else {
 			require.Nil(t, parsed)
 		}

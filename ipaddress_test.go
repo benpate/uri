@@ -49,6 +49,17 @@ func TestIsValidIP4Address(t *testing.T) {
 	require.False(t, IsValidIP4Address(""))
 }
 
+// TestNotValidIP4Address verifies that NotValidIP4Address is the inverse of IsValidIP4Address
+func TestNotValidIP4Address(t *testing.T) {
+
+	require.False(t, NotValidIP4Address("127.0.0.1"))
+
+	require.True(t, NotValidIP4Address("::1"))
+	require.True(t, NotValidIP4Address("::ffff:192.168.1.1"))
+	require.True(t, NotValidIP4Address("hamburger"))
+	require.True(t, NotValidIP4Address(""))
+}
+
 // TestIsValidIP6Address verifies that IsValidIP6Address accepts IPv6 literals, including
 // IPv4-mapped ones, and rejects IPv4 and non-IP values
 func TestIsValidIP6Address(t *testing.T) {
@@ -65,4 +76,15 @@ func TestIsValidIP6Address(t *testing.T) {
 	require.False(t, IsValidIP6Address("12345::6789"))
 	require.False(t, IsValidIP6Address("hamburger"))
 	require.False(t, IsValidIP6Address(""))
+}
+
+// TestNotValidIP6Address verifies that NotValidIP6Address is the inverse of IsValidIP6Address
+func TestNotValidIP6Address(t *testing.T) {
+
+	require.False(t, NotValidIP6Address("::1"))
+	require.False(t, NotValidIP6Address("::ffff:192.168.1.1"))
+
+	require.True(t, NotValidIP6Address("127.0.0.1"))
+	require.True(t, NotValidIP6Address("hamburger"))
+	require.True(t, NotValidIP6Address(""))
 }
