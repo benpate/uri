@@ -5,9 +5,20 @@ import (
 	"strings"
 )
 
-// IsLoopback returns TRUE if the provided domain is a loopback hostname (including the
-// RFC 6761 ".localhost" TLD and common /etc/hosts aliases) or any loopback IP address.
+// IsLoopback returns TRUE if the host named by a value of any shape (a bare host, "host:port", or
+// a full URL) is a loopback IP address, a ".localhost" name, or a common /etc/hosts alias.
 func IsLoopback(domain string) bool {
+	return isLoopbackHost(NormalizeHost(domain))
+}
+
+// NotLoopback returns TRUE if the provided domain is NOT a loopback address (otherserver.com, 192.168.0.5)
+func NotLoopback(domain string) bool {
+	return !IsLoopback(domain)
+}
+
+// isLoopbackHost returns TRUE if a hostname that NormalizeHost has already reduced is a loopback
+// name or address.
+func isLoopbackHost(domain string) bool {
 
 	// Drop a single trailing dot so the FQDN root form ("localhost.") matches.
 	domain = strings.TrimSuffix(domain, ".")
@@ -35,9 +46,4 @@ func IsLoopback(domain string) bool {
 
 	// There's no place like someone else's home
 	return false
-}
-
-// NotLoopback returns TRUE if the provided domain is NOT a loopback address (otherserver.com, 192.168.0.5)
-func NotLoopback(domain string) bool {
-	return !IsLoopback(domain)
 }

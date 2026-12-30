@@ -34,10 +34,10 @@ func IsLocalHostname(hostname string) bool {
 	// the same suffix rules as its dotless form.
 	hostname = strings.TrimSuffix(hostname, ".")
 
-	// Loopback names and addresses are always local. IsLoopback matches
+	// Loopback names and addresses are always local. isLoopbackHost matches
 	// "localhost", the RFC 6761 ".localhost" TLD, /etc/hosts aliases, and the
 	// whole 127.0.0.0/8 block plus ::1 (and aliases like "::ffff:127.0.0.1").
-	if IsLoopback(hostname) {
+	if isLoopbackHost(hostname) {
 		return true
 	}
 
