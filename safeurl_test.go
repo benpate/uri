@@ -55,3 +55,28 @@ func TestSafeURL_Neutralizes(t *testing.T) {
 	require.NotContains(t, SafeURL(`@user@host'><script>`), "<")
 	require.NotContains(t, SafeURL(`@user@host'><script>`), "'")
 }
+
+// TestSafeURL_NeutralizesEveryPart verifies that no part of a URL carries an attribute-breaking
+// character through SafeURL, and that ordinary characters in the same part are left alone
+func TestSafeURL_NeutralizesEveryPart(t *testing.T) {
+
+	do := func(input string, expected string) {
+		t.Helper()
+		require.Equal(t, expected, SafeURL(input), "input: %q", input)
+	}
+
+	const breakers = "\"'<>` "
+	const encoded = "%22%27%3C%3E%60%20"
+
+	do("https://good.com/a"+breakers+"b", "https://good.com/a"+encoded+"b")
+	do("https://good.com/?a"+breakers+"b=1&c=2", "https://good.com/?a"+encoded+"b=1&c=2")
+	do("https://good.com/#a"+breakers+"b", "https://good.com/#a"+encoded+"b")
+	do("https:a"+breakers+"b", "https:a"+encoded+"b")
+	do("/?a"+breakers+"b", "/?a"+encoded+"b")
+
+	// The attack: a query that closes the attribute and opens another
+	do(`/?"onmouseover="alert(1)`, "/?%22onmouseover=%22alert(1)")
+
+	// A query that is already encoded is not encoded twice
+	do("https://good.com/?q=%22x%22+y%20z", "https://good.com/?q=%22x%22+y%20z")
+}

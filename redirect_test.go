@@ -68,6 +68,31 @@ func TestIsSafeRedirectURL_BackslashInPathIsSafe(t *testing.T) {
 	require.True(t, IsSafeRedirectURL(" /stream/123"))
 }
 
+// TestIsSafeRedirectURL_HostBreaksAttribute verifies that a host containing a character that closes
+// an HTML attribute is refused, because no real host contains one
+func TestIsSafeRedirectURL_HostBreaksAttribute(t *testing.T) {
+
+	for _, target := range []string{
+		`https://x"y.com/`,
+		`https://x'y.com/`,
+		`https://x<y.com/`,
+		`https://x>y.com/`,
+		"https://x`y.com/",
+		"https://x%22y.com/",
+		"https://x y.com/",
+		`https://user@x"onclick="y.com:8080/`,
+	} {
+		require.False(t, IsSafeRedirectURL(target), "target %q must be rejected", target)
+		require.False(t, IsValidRedirectURL(target), "target %q must be rejected", target)
+		require.Equal(t, "", SafeURL(target), "target %q must not survive SafeURL", target)
+	}
+
+	// Ordinary hosts of every shape are unaffected
+	require.True(t, IsSafeRedirectURL("https://sub-domain.example.com:8080/"))
+	require.True(t, IsSafeRedirectURL("https://b\u00fccher.com/"))
+	require.True(t, IsSafeRedirectURL("http://[::1]:8080/"))
+}
+
 // TestNotSafeRedirectURL verifies that NotSafeRedirectURL is the inverse of IsSafeRedirectURL
 func TestNotSafeRedirectURL(t *testing.T) {
 

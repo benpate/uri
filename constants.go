@@ -25,3 +25,7 @@ const authoritySlashes = `/\`
 // tabOrNewline are the characters that a browser deletes from anywhere in a URL before
 // it parses one.
 const tabOrNewline = "\t\n\r"
+
+// attributeBreakers are the characters that can end an HTML attribute value, in any quote
+// style or none.
+const attributeBreakers = "\"'<>` "

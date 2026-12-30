@@ -68,6 +68,12 @@ func parseSafeURL(target string) (*url.URL, bool) {
 		return nil, false
 	}
 
+	// RULE: No real host contains a character that ends an HTML attribute, and SafeURL cannot
+	// encode one there without naming a different host, so refuse the URL.
+	if strings.ContainsAny(parsed.Host, attributeBreakers) {
+		return parsed, false
+	}
+
 	// An absolute URL is safe only with an http(s) scheme; the off-site host is allowed.
 	if parsed.Scheme != "" {
 		return parsed, IsValidScheme(parsed.Scheme)
