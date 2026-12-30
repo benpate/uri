@@ -30,7 +30,7 @@ func Host(value string) string {
 	}
 
 	// Reassemble just the scheme and authority, lower-cased and canonicalized.
-	return scheme + ProtocolSuffix + trimDefaultPort(scheme, strings.ToLower(parsed.Host))
+	return scheme + ProtocolSuffix + trimDefaultPort(scheme, lowerHost(parsed.Host))
 }
 
 // trimDefaultPort removes an explicit port from an authority when that port is

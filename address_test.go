@@ -105,3 +105,12 @@ func FuzzAddressHost(f *testing.F) {
 		require.Equal(t, !IsSameHost(first, second), NotSameHost(first, second), "negation for %q and %q", first, second)
 	})
 }
+
+// TestIsSameHost_LookalikeStaysApart verifies that a dotted capital I does not match a plain "i",
+// because the two names are different domains
+func TestIsSameHost_LookalikeStaysApart(t *testing.T) {
+	require.False(t, IsSameHost("https://v\u0130ctim.com/forged", "https://victim.com/actor"))
+	require.False(t, IsSameHost("@mallory@v\u0130ctim.com", "https://victim.com/actor"))
+	require.False(t, IsSameHost("https://v%C4%B0ctim.com/forged", "https://victim.com/actor"))
+	require.True(t, IsSameHost("https://v\u0130ctim.com/a", "https://vi\u0307ctim.com/b"), "both spell one domain")
+}

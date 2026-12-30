@@ -21,7 +21,7 @@ func NormalizeHost(value string) string {
 	if parsed, err := url.Parse(value); err == nil && parsed.Scheme != "" {
 
 		if parsed.Host != "" {
-			return strings.ToLower(parsed.Hostname())
+			return lowerHost(parsed.Hostname())
 		}
 
 		// RULE: "scheme://" with an empty authority names no host, so stop here rather than
@@ -43,7 +43,7 @@ func NormalizeHost(value string) string {
 		value = value[at+1:]
 	}
 
-	value = strings.ToLower(value)
+	value = lowerHost(value)
 
 	// Bracketed IPv6, with or without a port: "[::1]:8080" -> "::1"
 	if strings.HasPrefix(value, "[") {
@@ -63,4 +63,14 @@ func NormalizeHost(value string) string {
 
 	// Stripped down to the bare host
 	return value
+}
+
+// lowerHost returns a hostname in lower case, keeping a dotted capital I distinct from a plain "i".
+func lowerHost(value string) string {
+
+	// RULE: DNS resolves U+0130 as an "i" plus a combining dot, but strings.ToLower drops the dot,
+	// which would make one domain's name equal to another's
+	value = strings.ReplaceAll(value, "\u0130", "i\u0307")
+
+	return strings.ToLower(value)
 }

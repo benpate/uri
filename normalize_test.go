@@ -3,8 +3,10 @@ package uri
 import (
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/net/idna"
 )
 
 // TestNormalizeHost verifies that NormalizeHost reduces a bare host, "host:port", URL,
@@ -51,6 +53,26 @@ func TestNormalizeHost(t *testing.T) {
 	do("internal.local.", "internal.local.")
 	do("https://internal.local./x", "internal.local.")
 	do("", "")
+}
+
+// TestNormalizeHost_LookalikeStaysApart verifies that no letter outside ASCII is lower-cased onto the
+// name of a domain that DNS would not resolve it to
+func TestNormalizeHost_LookalikeStaysApart(t *testing.T) {
+
+	for letter := rune(unicode.MaxASCII + 1); letter <= unicode.MaxRune; letter++ {
+
+		host := "v" + string(letter) + "ctim.com"
+		normalized := NormalizeHost(host)
+
+		// A result that is still international cannot be mistaken for an ASCII name
+		if strings.IndexFunc(normalized, func(r rune) bool { return r > unicode.MaxASCII }) >= 0 {
+			continue
+		}
+
+		dialed, err := idna.Lookup.ToASCII(host)
+		require.NoError(t, err, "letter %U", letter)
+		require.Equal(t, dialed, normalized, "letter %U", letter)
+	}
 }
 
 // FuzzNormalizeHost verifies that NormalizeHost never panics, and always returns

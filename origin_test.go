@@ -70,3 +70,8 @@ func TestIsSameOrigin_PortWithoutHost(t *testing.T) {
 	require.False(t, IsSameOrigin("https://:8080/a", "https://:8080/b"))
 	require.True(t, NotSameOrigin("http://:80/a", "http://:80/b"))
 }
+
+// TestIsSameOrigin_LookalikeStaysApart verifies that a dotted capital I does not match a plain "i"
+func TestIsSameOrigin_LookalikeStaysApart(t *testing.T) {
+	require.False(t, IsSameOrigin("https://v\u0130ctim.com/", "https://victim.com/"))
+}
